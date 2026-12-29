@@ -92,3 +92,28 @@ def test_additional_challenges_run_in_the_existing_runner(
     page.click("#run")
     page.wait_for_function("!document.querySelector('#run').disabled")
     assert page.inner_text("#out").count("PASS") == expected
+
+
+def test_restore_only_discards_the_current_draft_after_confirmation(page):
+    starter = page.input_value("#code")
+    assert page.is_disabled("#restore")
+    page.fill("#code", "// Keep this draft")
+    page.select_option("#challenge", "1")
+    page.fill("#code", "function solve(input) {return 0}")
+    assert page.evaluate("""() => {
+        document.getElementById('run').click()
+        return document.getElementById('restore').disabled
+    }""")
+    page.wait_for_selector("#restore:enabled")
+    assert "FAIL" in page.inner_text("#out")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.click("#restore")
+    assert "return 0" in page.input_value("#code") and "FAIL" in page.inner_text("#out")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#restore")
+    assert page.input_value("#code") == starter and page.inner_text("#out") == ""
+    assert page.is_disabled("#restore") and page.locator("#code:focus").count() == 1
+    page.select_option("#challenge", "0")
+    assert page.input_value("#code") == "// Keep this draft"
+    page.select_option("#challenge", "1")
+    assert page.input_value("#code") == starter and page.is_disabled("#restore")
