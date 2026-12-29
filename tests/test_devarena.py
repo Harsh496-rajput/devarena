@@ -74,3 +74,21 @@ def test_runner_recovers_from_a_syntax_error_and_shows_failed_cases(page):
         "Test 2: PASS",
         "Test 3: FAIL",
     ]
+
+
+@pytest.mark.parametrize(
+    "challenge,expression,expected",
+    [
+        ("3", "Math.max(...input)", 3),
+        ("4", "(input.match(/[aeiou]/gi) || []).length", 4),
+        ("5", "[...new Set(input)]", 3),
+    ],
+)
+def test_additional_challenges_run_in_the_existing_runner(
+    page, challenge, expression, expected
+):
+    page.select_option("#challenge", challenge)
+    page.fill("#code", "function solve(input) { return " + expression + " }")
+    page.click("#run")
+    page.wait_for_function("!document.querySelector('#run').disabled")
+    assert page.inner_text("#out").count("PASS") == expected
